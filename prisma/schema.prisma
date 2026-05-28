@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  HOSPITAL_ADMIN
+  CLINIC_MANAGER
+  BILLING_STAFF
+  PROVIDER
+  NURSE
+  INSURANCE_PARTNER
+  STAFFING_COORDINATOR
+}
+
+model Organization {
+  id           String       @id @default(cuid())
+  name         String
+  createdAt    DateTime     @default(now())
+  users        User[]
+  patients     Patient[]
+  claims       Claim[]
+  appointments Appointment[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  email          String       @unique
+  role           UserRole
+  mfaEnabled     Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  auditLogs      AuditLog[]
+}
+
+model Patient {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  condition      String
+  status         String
+  dateOfBirth    DateTime?
+  claims         Claim[]
+  vitals         Vital[]
+  encounters     Encounter[]
+  createdAt      DateTime     @default(now())
+}
+
+model Encounter {
+  id          String   @id @default(uuid())
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id])
+  provider    String
+  diagnosis   String
+  procedure   String
+  date        DateTime
+}
+
+model Claim {
+  id             String       @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  patientId      String
+  patient        Patient      @relation(fields: [patientId], references: [id])
+  amount         Float
+  status         String
+  aiRisk         Float
+  denialReason   String?
+  createdAt      DateTime     @default(now())
+}
+
+model Vital {
+  id            String   @id @default(uuid())
+  patientId     String
+  patient       Patient  @relation(fields: [patientId], references: [id])
+  heartRate     Int
+  bloodPressure String
+  temperature   Float
+  recordedAt    DateTime @default(now())
+}
+
+model Appointment {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  patientId      String
+  startsAt       DateTime
+  modality       String
+  createdAt      DateTime     @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  resource  String
+  createdAt DateTime @default(now())
+}
