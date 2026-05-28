@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: onecare-api }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: onecare-api } }
+  template:
+    metadata: { labels: { app: onecare-api } }
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/vitalnexus/onecare-api:latest
+          ports: [{ containerPort: 4000 }]
